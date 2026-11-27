@@ -1,0 +1,915 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>平面镜成像 · 坐标系演示</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    background: radial-gradient(1200px 700px at 50% -10%, #142440 0%, #070d16 60%);
+    color: #e6edf7;
+    font-family: "PingFang SC","Microsoft YaHei",system-ui,-apple-system,"Segoe UI",sans-serif;
+    min-height: 100vh;
+  }
+  .wrap { max-width: 1000px; margin: 0 auto; padding: 26px 16px 48px; }
+  header { text-align: center; margin-bottom: 16px; }
+  h1 { font-size: 22px; margin: 0 0 8px; letter-spacing: 3px; font-weight: 700; }
+  .sub { margin: 0; font-size: 13.5px; color: #8fa3bb; }
+
+  .stage-wrap {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 16 / 10;
+    border-radius: 16px;
+    overflow: hidden;
+    border: 1px solid rgba(125,147,173,.25);
+    box-shadow: 0 24px 60px rgba(0,0,0,.55);
+    background: #08101b;
+  }
+  #stage { display: block; width: 100%; height: 100%; touch-action: none; }
+
+  .hint-box {
+    position: absolute;
+    top: 14px; right: 14px;
+    padding: 12px 16px;
+    border-radius: 12px;
+    background: rgba(12,22,38,.82);
+    border: 1px solid rgba(95,211,243,.32);
+    box-shadow: 0 10px 28px rgba(0,0,0,.45);
+    font-size: 13px;
+    line-height: 1.75;
+    color: #bcd9ee;
+    pointer-events: none;
+    backdrop-filter: blur(4px);
+  }
+  .hint-box .t {
+    font-size: 12px;
+    color: #5fd3f3;
+    letter-spacing: 1px;
+    margin-bottom: 3px;
+    font-weight: 700;
+  }
+
+  .readout {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0,1fr));
+    gap: 12px;
+    margin-top: 18px;
+  }
+  .card {
+    padding: 10px 8px;
+    border-radius: 12px;
+    background: rgba(255,255,255,.04);
+    border: 1px solid rgba(255,255,255,.08);
+    text-align: center;
+  }
+  .card .k { font-size: 12.5px; color: #93a9c1; margin-bottom: 4px; }
+  .card .v { font-size: 21px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .c-u .v, .c-v .v { color: #5fd3f3; }
+  .c-h .v, .c-h2 .v { color: #ff6b6b; }
+
+  .equal-tip {
+    margin-top: 12px;
+    text-align: center;
+    font-size: 14px;
+    color: #9fd8a0;
+    letter-spacing: 1px;
+  }
+
+  .controls {
+    display: flex;
+    justify-content: center;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-top: 18px;
+  }
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 22px;
+    border-radius: 11px;
+    border: 1px solid rgba(95,211,243,.38);
+    background: linear-gradient(180deg, rgba(95,211,243,.16), rgba(95,211,243,.05));
+    color: #b9e7f8;
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    letter-spacing: .5px;
+    cursor: pointer;
+    transition: all .18s;
+    box-shadow: 0 8px 22px rgba(0,0,0,.32);
+  }
+  .btn:hover {
+    border-color: rgba(95,211,243,.85);
+    background: linear-gradient(180deg, rgba(95,211,243,.30), rgba(95,211,243,.12));
+    box-shadow: 0 10px 28px rgba(95,211,243,.24);
+  }
+  .btn:active { transform: translateY(1px); }
+  .btn.on {
+    border-color: rgba(255,183,77,.7);
+    background: linear-gradient(180deg, rgba(255,183,77,.24), rgba(255,183,77,.07));
+    color: #ffd9a0;
+  }
+  .btn.on:hover {
+    border-color: rgba(255,183,77,1);
+    background: linear-gradient(180deg, rgba(255,183,77,.34), rgba(255,183,77,.14));
+  }
+
+  .sliders {
+    display: flex;
+    gap: 26px;
+    justify-content: center;
+    flex-wrap: wrap;
+    margin-top: 18px;
+  }
+  .sliders label {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 13.5px;
+    color: #9fb3c8;
+  }
+  input[type=range] {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 170px;
+    height: 4px;
+    border-radius: 2px;
+    background: rgba(140,170,205,.28);
+    outline: none;
+  }
+  input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 16px; height: 16px;
+    border-radius: 50%;
+    background: #5fd3f3;
+    box-shadow: 0 0 10px rgba(95,211,243,.8);
+    cursor: pointer;
+  }
+  input[type=range]::-moz-range-thumb {
+    width: 16px; height: 16px;
+    border: none;
+    border-radius: 50%;
+    background: #5fd3f3;
+    box-shadow: 0 0 10px rgba(95,211,243,.8);
+    cursor: pointer;
+  }
+
+  @media (max-width: 620px) {
+    h1 { font-size: 18px; letter-spacing: 1px; }
+    .sub { font-size: 12px; }
+    .hint-box { font-size: 11.5px; padding: 9px 12px; top: 8px; right: 8px; }
+    .readout { grid-template-columns: repeat(2, minmax(0,1fr)); }
+    .card .v { font-size: 17px; }
+    .btn { padding: 9px 16px; font-size: 13px; }
+    input[type=range] { width: 120px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>平面镜成像 · 坐标系演示</h1>
+    <p class="sub">拖动物体改变物距，拖动顶端圆点改变物高；像与物关于镜面（y 轴）对称</p>
+  </header>
+
+  <div class="stage-wrap">
+    <canvas id="stage"></canvas>
+    <div class="hint-box">
+      <div class="t">平面镜成像特点</div>
+      <div>像距 = 物距</div>
+      <div>像与物关于镜面对称</div>
+      <div>平面镜成虚像</div>
+    </div>
+  </div>
+
+  <div class="readout">
+    <div class="card c-u"><div class="k">物距 u</div><div class="v" id="valU">12.0 cm</div></div>
+    <div class="card c-v"><div class="k">像距 v</div><div class="v" id="valV">12.0 cm</div></div>
+    <div class="card c-h"><div class="k">物高 h</div><div class="v" id="valH">12.0 cm</div></div>
+    <div class="card c-h2"><div class="k">像高 h′</div><div class="v" id="valH2">12.0 cm</div></div>
+  </div>
+
+  <div class="equal-tip">像与物等大 · 像距 = 物距</div>
+
+  <div class="controls">
+    <button class="btn" id="btnAuto" type="button">▶ 自动演示</button>
+    <button class="btn on" id="btnAux" type="button">辅助线：显示</button>
+    <button class="btn" id="btnRay" type="button">光路图：隐藏</button>
+  </div>
+
+  <div class="sliders">
+    <label>物距 u <input type="range" id="sliderU" min="25" max="180" step="1" value="120"></label>
+    <label>物高 h <input type="range" id="sliderH" min="55" max="210" step="1" value="120"></label>
+  </div>
+</div>
+
+<script>
+(function(){
+  'use strict';
+
+  /* ================= DOM ================= */
+  const canvas  = document.getElementById('stage');
+  const ctx     = canvas.getContext('2d');
+  const valU    = document.getElementById('valU');
+  const valV    = document.getElementById('valV');
+  const valH    = document.getElementById('valH');
+  const valH2   = document.getElementById('valH2');
+  const btnAuto = document.getElementById('btnAuto');
+  const btnAux  = document.getElementById('btnAux');
+  const btnRay  = document.getElementById('btnRay');
+  const sliderU = document.getElementById('sliderU');
+  const sliderH = document.getElementById('sliderH');
+
+  /* ================= 常量 ================= */
+  const PX_PER_CM = 10;            // 10 像素 = 1 cm
+  const MIN_H = 55, MAX_H = 210;   // 物高像素范围
+  const MIN_U = 25;                // 最小物距（像素）
+
+  const C = {
+    mirror : '#9dc0e8',
+    obj    : '#ff6b6b',
+    img    : '#5fd3f3',
+    aux    : 'rgba(160,185,215,0.55)',
+    rayIn  : '#ffd166',
+    rayOut : '#7cf5c0',
+    rayExt : 'rgba(124,245,192,0.42)',
+    axis   : 'rgba(150,180,215,0.38)',
+    tick   : 'rgba(150,180,215,0.5)',
+    num    : 'rgba(150,180,215,0.65)'
+  };
+
+  /* ================= 状态 ================= */
+  let W = 900, H = 560, DPR = 1;
+  let mirrorX = 0, baseY = 0;
+  let objU = 120;      // 物距（像素）
+  let objH = 120;      // 物高（像素）
+  let minU = MIN_U, maxU = 180, maxH = MAX_H;
+
+  let showAux  = true;
+  let showRay  = false;
+  let autoPlay = false;
+  let autoT0   = 0;
+
+  let dragMode = null;      // 'move' | 'height'
+  let dragOffX = 0, dragOffY = 0;
+
+  /* ================= 工具 ================= */
+  const clamp = (v, a, b) => v < a ? a : (v > b ? b : v);
+
+  function roundRect(x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y,     x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x,     y + h, r);
+    ctx.arcTo(x,     y + h, x,     y,     r);
+    ctx.arcTo(x,     y,     x + w, y,     r);
+    ctx.closePath();
+  }
+
+  function arrowHead(x, y, ang, size, color) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(ang);
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.lineTo(-size, size * 0.52);
+    ctx.lineTo(-size, -size * 0.52);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  }
+
+  /* ================= 布局 ================= */
+  function layout() {
+    mirrorX = W * 0.60;              // 镜面偏右
+    baseY   = H * 0.76;              // 物体底部高度
+
+    const leftSpace  = mirrorX - 60;
+    const rightSpace = W - mirrorX - 60;
+    maxU = Math.min(180, leftSpace, rightSpace);
+    if (maxU < 80) maxU = Math.max(80, Math.min(W * 0.35, leftSpace, rightSpace));
+    if (maxU < minU + 30) maxU = minU + 30;
+
+    maxH = Math.min(MAX_H, baseY - 70);
+    if (maxH < MIN_H + 20) maxH = MIN_H + 20;
+
+    objU = clamp(objU, minU, maxU);
+    objH = clamp(objH, MIN_H, maxH);
+    syncSliders();
+  }
+
+  function resize() {
+    const rect = canvas.getBoundingClientRect();
+    DPR = Math.min(window.devicePixelRatio || 1, 2);
+    W = Math.max(320, Math.round(rect.width));
+    H = Math.max(240, Math.round(rect.height));
+    canvas.width  = Math.round(W * DPR);
+    canvas.height = Math.round(H * DPR);
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    layout();
+  }
+
+  function syncSliders() {
+    sliderU.min = String(minU);
+    sliderU.max = String(maxU);
+    sliderU.value = String(Math.round(objU));
+    sliderH.min = String(MIN_H);
+    sliderH.max = String(Math.round(maxH));
+    sliderH.value = String(Math.round(objH));
+  }
+
+  /* ================= 绘制：背景 ================= */
+  function drawBackground() {
+    const g = ctx.createLinearGradient(0, 0, 0, H);
+    g.addColorStop(0, '#0d1a2c');
+    g.addColorStop(1, '#070f18');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, W, H);
+
+    ctx.save();
+    ctx.strokeStyle = 'rgba(120,155,200,0.05)';
+    ctx.lineWidth = 1;
+    const step = 44;
+    ctx.beginPath();
+    for (let x = step; x < W; x += step) { ctx.moveTo(x, 0); ctx.lineTo(x, H); }
+    for (let y = step; y < H; y += step) { ctx.moveTo(0, y); ctx.lineTo(W, y); }
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  /* ================= 绘制：平面镜（y 轴） ================= */
+  function drawMirror() {
+    const top = H * 0.07;
+    const bot = H * 0.95;
+
+    ctx.save();
+    ctx.shadowColor = 'rgba(140,185,235,0.9)';
+    ctx.shadowBlur = 20;
+    ctx.strokeStyle = C.mirror;
+    ctx.lineWidth = 6;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(mirrorX, top);
+    ctx.lineTo(mirrorX, bot);
+    ctx.stroke();
+    ctx.restore();
+
+    // 镜面高光
+    ctx.save();
+    ctx.strokeStyle = 'rgba(255,255,255,0.5)';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(mirrorX - 1.6, top + 12);
+    ctx.lineTo(mirrorX - 1.6, bot - 12);
+    ctx.stroke();
+    ctx.restore();
+
+    // 标签
+    ctx.save();
+    ctx.font = '600 14px "PingFang SC","Microsoft YaHei",sans-serif';
+    ctx.textAlign = 'right';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = C.mirror;
+    ctx.fillText('平面镜', mirrorX - 14, top + 10);
+    ctx.restore();
+  }
+
+  /* ================= 绘制：直角坐标系 ================= */
+  function drawAxes() {
+    const step = PX_PER_CM;
+    const longEvery = 5;
+
+    /* ---- x 轴：水平，穿过原点（物体底部所在的水平线） ---- */
+    ctx.save();
+    ctx.strokeStyle = C.axis;
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.moveTo(10, baseY);
+    ctx.lineTo(W - 10, baseY);
+    ctx.stroke();
+
+    // x 轴箭头
+    arrowHead(W - 10, baseY, 0, 7, C.axis);
+    arrowHead(10, baseY, Math.PI, 7, C.axis);
+
+    // x 轴标签
+    ctx.font = 'italic 600 14px "Times New Roman", serif';
+    ctx.fillStyle = C.num;
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'bottom';
+    ctx.fillText('x', W - 24, baseY - 6);
+
+    // x 轴刻度（向左右两侧延伸）
+    for (let px = mirrorX - step; px >= 10; px -= step) {
+      const cm = Math.round((px - mirrorX) / step);
+      if (cm === 0) continue;
+      const isLong = Math.abs(cm) % longEvery === 0;
+      const len = isLong ? 8 : 4;
+      ctx.beginPath();
+      ctx.moveTo(px, baseY);
+      ctx.lineTo(px, baseY + len);
+      ctx.strokeStyle = C.tick;
+      ctx.lineWidth = 1;
+      ctx.stroke();
+
+      if (isLong) {
+        ctx.fillStyle = C.num;
+        ctx.font = '500 10.5px "PingFang SC", system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'top';
+        ctx.fillText(String(cm), px, baseY + len + 2);
+      }
+    }
+    for (let px = mirrorX + step; px <= W - 10; px += step) {
+      const cm = Math.round((px - mirrorX) / step);
+      const isLong = cm % longEvery === 0;
+      const len = isLong ? 8 : 4;
+      ctx.beginPath();
+      ctx.moveTo(px, baseY);
+      ctx.lineTo(px, baseY + len);
+      ctx.strokeStyle = C.tick;
+      ctx.lineWidth = 1;
+      ctx.stroke();
+
+      if (isLong) {
+        ctx.fillStyle = C.num;
+        ctx.font = '500 10.5px "PingFang SC", system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'top';
+        ctx.fillText(String(cm), px, baseY + len + 2);
+      }
+    }
+
+    /* ---- y 轴：竖直，镜面所在直线 ---- */
+    // 镜面顶部箭头
+    arrowHead(mirrorX, H * 0.07, -Math.PI / 2, 8, C.axis);
+
+    // y 轴标签
+    ctx.font = 'italic 600 14px "Times New Roman", serif';
+    ctx.fillStyle = C.num;
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'bottom';
+    ctx.fillText('y', mirrorX + 10, H * 0.07 + 18);
+
+    // y 轴刻度（从原点向上）
+    const yTop = H * 0.07 + 12;
+    for (let py = baseY - step; py >= yTop; py -= step) {
+      const cm = Math.round((baseY - py) / step);
+      if (cm === 0) continue;
+      const isLong = cm % longEvery === 0;
+      const len = isLong ? 8 : 4;
+      ctx.beginPath();
+      ctx.moveTo(mirrorX, py);
+      ctx.lineTo(mirrorX + len, py);
+      ctx.strokeStyle = C.tick;
+      ctx.lineWidth = 1;
+      ctx.stroke();
+
+      if (isLong) {
+        ctx.fillStyle = C.num;
+        ctx.font = '500 10.5px "PingFang SC", system-ui, sans-serif';
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(String(cm), mirrorX + len + 3, py);
+      }
+    }
+
+    // 原点 O
+    ctx.beginPath();
+    ctx.arc(mirrorX, baseY, 3.5, 0, Math.PI * 2);
+    ctx.fillStyle = '#ffffff';
+    ctx.fill();
+
+    ctx.font = '600 13px "PingFang SC", system-ui, sans-serif';
+    ctx.fillStyle = C.num;
+    ctx.textAlign = 'right';
+    ctx.textBaseline = 'top';
+    ctx.fillText('O', mirrorX - 8, baseY + 6);
+
+    ctx.restore();
+  }
+
+  /* ================= 绘制：坐标值标签 ================= */
+  function drawCoordLabel(x, y, text, color, align) {
+    ctx.save();
+    ctx.font = '600 12px "PingFang SC", system-ui, sans-serif';
+    ctx.textAlign = align || 'center';
+    ctx.textBaseline = 'middle';
+
+    const w = ctx.measureText(text).width;
+    const padX = 7, h = 21;
+    let boxX;
+    if (align === 'center') boxX = x - w / 2 - padX;
+    else if (align === 'right') boxX = x - w - padX * 2;
+    else boxX = x;
+
+    roundRect(boxX, y - h / 2, w + padX * 2, h, 6);
+    ctx.fillStyle = 'rgba(8,16,27,0.82)';
+    ctx.fill();
+
+    ctx.fillStyle = color;
+    ctx.fillText(text, boxX + padX, y);
+    ctx.restore();
+  }
+
+  /* ================= 绘制：箭头形物体 / 虚像 ================= */
+  function drawArrowBody(x, topY, botY, color, dashed, lw) {
+    const hgt = botY - topY;
+    const headLen = clamp(hgt * 0.26, 13, 26);
+    const headW   = headLen * 0.60;
+
+    ctx.save();
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.strokeStyle = color;
+    ctx.lineWidth = lw;
+
+    // 杆
+    if (dashed) ctx.setLineDash([10, 7]);
+    ctx.beginPath();
+    ctx.moveTo(x, botY);
+    ctx.lineTo(x, topY + headLen * 0.8);
+    ctx.stroke();
+
+    // 箭头
+    ctx.beginPath();
+    ctx.moveTo(x, topY);
+    ctx.lineTo(x - headW, topY + headLen);
+    ctx.lineTo(x + headW, topY + headLen);
+    ctx.closePath();
+
+    if (dashed) {
+      ctx.setLineDash([6, 5]);
+      ctx.lineWidth = Math.max(1.6, lw * 0.65);
+      ctx.stroke();
+    } else {
+      ctx.setLineDash([]);
+      ctx.fillStyle = color;
+      ctx.shadowColor = color;
+      ctx.shadowBlur = 14;
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  function drawObjectShape(objX, topY) {
+    drawArrowBody(objX, topY, baseY, C.obj, false, 6);
+
+    // 顶端可拖拽手柄
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(objX, topY, 7.5, 0, Math.PI * 2);
+    ctx.fillStyle = '#ffffff';
+    ctx.shadowColor = C.obj;
+    ctx.shadowBlur = 16;
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(objX, topY, 3.4, 0, Math.PI * 2);
+    ctx.fillStyle = C.obj;
+    ctx.fill();
+    ctx.restore();
+
+    // “物”标签
+    ctx.save();
+    ctx.font = '700 15px "PingFang SC","Microsoft YaHei",sans-serif';
+    ctx.textAlign = 'right';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = C.obj;
+    ctx.fillText('物', objX - 16, topY - 28);
+    ctx.restore();
+  }
+
+  function drawImageShape(imgX, topY) {
+    ctx.save();
+    ctx.globalAlpha = 0.92;
+    drawArrowBody(imgX, topY, baseY, C.img, true, 5);
+    ctx.restore();
+
+    // “虚像”标签
+    ctx.save();
+    ctx.font = '700 15px "PingFang SC","Microsoft YaHei",sans-serif';
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = C.img;
+    ctx.fillText('虚像', imgX + 16, topY - 28);
+    ctx.restore();
+  }
+
+  /* ================= 绘制：双箭头尺寸标注 ================= */
+  function drawDim(x1, x2, y, color, text) {
+    if (Math.abs(x2 - x1) < 16) return;
+    const dir = x2 > x1 ? 1 : -1;
+
+    ctx.save();
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 1.8;
+
+    ctx.beginPath();
+    ctx.moveTo(x1, y);
+    ctx.lineTo(x2, y);
+    ctx.stroke();
+
+    const tk = 6;
+    ctx.beginPath();
+    ctx.moveTo(x1, y - tk); ctx.lineTo(x1, y + tk);
+    ctx.moveTo(x2, y - tk); ctx.lineTo(x2, y + tk);
+    ctx.stroke();
+
+    arrowHead(x1, y, dir > 0 ? Math.PI : 0, 9, color);
+    arrowHead(x2, y, dir > 0 ? 0 : Math.PI, 9, color);
+
+    const cx = (x1 + x2) / 2;
+    ctx.font = '700 13.5px "PingFang SC","Microsoft YaHei",sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'bottom';
+    const w = ctx.measureText(text).width;
+    roundRect(cx - w / 2 - 8, y - 27, w + 16, 20, 6);
+    ctx.fillStyle = 'rgba(8,16,27,0.85)';
+    ctx.fill();
+    ctx.fillStyle = color;
+    ctx.fillText(text, cx, y - 9);
+    ctx.restore();
+  }
+
+  /* ================= 绘制：辅助线（顶部和底部） ================= */
+  function drawAuxiliary(objX, imgX, topY) {
+    const auxYs = [topY, baseY];   // 箭头顶部（物点）和箭头尾部（底端）
+
+    // 物像连线（两条水平虚线）
+    ctx.save();
+    ctx.setLineDash([6, 6]);
+    ctx.strokeStyle = C.aux;
+    ctx.lineWidth = 1.6;
+    auxYs.forEach(function (y) {
+      ctx.beginPath();
+      ctx.moveTo(objX, y);
+      ctx.lineTo(imgX, y);
+      ctx.stroke();
+    });
+    ctx.restore();
+
+    // 直角符号（每个连接点画一个）
+    const s = 13;
+    ctx.save();
+    ctx.strokeStyle = 'rgba(190,215,240,0.75)';
+    ctx.lineWidth = 1.6;
+    auxYs.forEach(function (y) {
+      ctx.beginPath();
+      ctx.moveTo(mirrorX - s, y);
+      ctx.lineTo(mirrorX - s, y - s);
+      ctx.lineTo(mirrorX, y - s);
+      ctx.stroke();
+    });
+    ctx.restore();
+
+    // 物距 / 像距标注
+    const my = Math.min(baseY + 52, H - 26);
+    const uTxt = 'u = ' + (objU / PX_PER_CM).toFixed(1) + ' cm';
+    const vTxt = 'v = ' + (objU / PX_PER_CM).toFixed(1) + ' cm';
+    drawDim(objX, mirrorX, my, '#5fd3f3', uTxt);
+    drawDim(mirrorX, imgX, my, '#5fd3f3', vTxt);
+  }
+
+  /* ================= 绘制：光路图 ================= */
+  function drawRayDiagram(objX, imgX, topY) {
+    const T  = { x: objX, y: topY };   // 物点
+    const Tp = { x: imgX, y: topY };   // 像点
+
+    const mirrorTop = H * 0.07;
+    const mirrorBot = H * 0.95;
+
+    const ys = [
+      clamp(topY + objH * 0.35, mirrorTop + 20, mirrorBot - 20),
+      clamp(topY + objH * 0.85, mirrorTop + 20, mirrorBot - 20)
+    ];
+
+    ctx.save();
+    ctx.lineCap = 'round';
+
+    ys.forEach(function (my) {
+      const M = { x: mirrorX, y: my };
+
+      /* 入射光线：T → M */
+      ctx.setLineDash([]);
+      ctx.strokeStyle = C.rayIn;
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.moveTo(T.x, T.y);
+      ctx.lineTo(M.x, M.y);
+      ctx.stroke();
+
+      const iAng = Math.atan2(M.y - T.y, M.x - T.x);
+      arrowHead(T.x + (M.x - T.x) * 0.62,
+                T.y + (M.y - T.y) * 0.62,
+                iAng, 8, C.rayIn);
+
+      /* 反射光线：方向 = 单位向量 (M - Tp)，从 M 射出 */
+      const dx = M.x - Tp.x;
+      const dy = M.y - Tp.y;
+      const len = Math.hypot(dx, dy) || 1;
+      const ux = dx / len, uy = dy / len;
+
+      const outLen = Math.min(300, Math.max(170, W * 0.28));
+      const Ex = M.x + ux * outLen;
+      const Ey = M.y + uy * outLen;
+
+      ctx.setLineDash([]);
+      ctx.strokeStyle = C.rayOut;
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.moveTo(M.x, M.y);
+      ctx.lineTo(Ex, Ey);
+      ctx.stroke();
+
+      arrowHead(M.x + ux * outLen * 0.55,
+                M.y + uy * outLen * 0.55,
+                Math.atan2(uy, ux), 8, C.rayOut);
+
+      /* 反射光线反向延长线（虚线，必过像点） */
+      const extLen = len + 55;
+      ctx.setLineDash([7, 6]);
+      ctx.strokeStyle = C.rayExt;
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(M.x, M.y);
+      ctx.lineTo(M.x - ux * extLen, M.y - uy * extLen);
+      ctx.stroke();
+    });
+
+    ctx.restore();
+
+    // 像点标记
+    ctx.save();
+    ctx.setLineDash([]);
+    ctx.beginPath();
+    ctx.arc(Tp.x, Tp.y, 4.5, 0, Math.PI * 2);
+    ctx.fillStyle = C.img;
+    ctx.shadowColor = C.img;
+    ctx.shadowBlur = 12;
+    ctx.fill();
+    ctx.restore();
+  }
+
+  /* ================= 主绘制 ================= */
+  function draw() {
+    const objX = mirrorX - objU;
+    const imgX = mirrorX + objU;
+    const topY = baseY - objH;
+
+    drawBackground();
+    drawMirror();
+    drawAxes();
+
+    if (showAux) drawAuxiliary(objX, imgX, topY);
+    if (showRay) drawRayDiagram(objX, imgX, topY);
+
+    drawImageShape(imgX, topY);
+    drawObjectShape(objX, topY);
+
+    /* ---- 绘制物点与像点坐标值 ---- */
+    const uCm = objU / PX_PER_CM;
+    const hCm = objH / PX_PER_CM;
+    const objCoord = 'P(' + (-uCm).toFixed(1) + ', ' + hCm.toFixed(1) + ')';
+    const imgCoord = "P'(" + uCm.toFixed(1) + ', ' + hCm.toFixed(1) + ')';
+
+    // 物点坐标标签：放在物体左侧，右对齐
+    drawCoordLabel(objX - 22, topY, objCoord, C.obj, 'right');
+    // 像点坐标标签：放在像右侧，左对齐
+    drawCoordLabel(imgX + 22, topY, imgCoord, C.img, 'left');
+
+    /* ---- 同步面板数值 ---- */
+    valU.textContent  = uCm.toFixed(1) + ' cm';
+    valV.textContent  = uCm.toFixed(1) + ' cm';
+    valH.textContent  = hCm.toFixed(1) + ' cm';
+    valH2.textContent = hCm.toFixed(1) + ' cm';
+  }
+
+  /* ================= 交互：指针拖拽 ================= */
+  function getPos(e) {
+    const r = canvas.getBoundingClientRect();
+    return { x: e.clientX - r.left, y: e.clientY - r.top };
+  }
+
+  function hitTest(p) {
+    const objX = mirrorX - objU;
+    const topY = baseY - objH;
+    if (Math.hypot(p.x - objX, p.y - topY) < 17) return 'height';
+    if (p.x > objX - 24 && p.x < objX + 24 && p.y > topY - 8 && p.y < baseY + 12) return 'move';
+    return null;
+  }
+
+  canvas.addEventListener('pointerdown', function (e) {
+    const p = getPos(e);
+    const mode = hitTest(p);
+    if (!mode) return;
+
+    stopAuto();
+    dragMode = mode;
+
+    const objX = mirrorX - objU;
+    const topY = baseY - objH;
+    dragOffX = p.x - objX;
+    dragOffY = p.y - topY;
+
+    canvas.setPointerCapture(e.pointerId);
+    e.preventDefault();
+  });
+
+  canvas.addEventListener('pointermove', function (e) {
+    const p = getPos(e);
+
+    if (!dragMode) {
+      const m = hitTest(p);
+      canvas.style.cursor = m === 'height' ? 'ns-resize' : (m === 'move' ? 'ew-resize' : 'default');
+      return;
+    }
+
+    e.preventDefault();
+
+    if (dragMode === 'move') {
+      objU = clamp(mirrorX - (p.x - dragOffX), minU, maxU);
+    } else if (dragMode === 'height') {
+      objH = clamp(baseY - (p.y - dragOffY), MIN_H, maxH);
+    }
+    syncSliders();
+  });
+
+  function endDrag(e) {
+    if (!dragMode) return;
+    dragMode = null;
+    try { canvas.releasePointerCapture(e.pointerId); } catch (err) {}
+  }
+
+  canvas.addEventListener('pointerup', endDrag);
+  canvas.addEventListener('pointercancel', endDrag);
+
+  /* ================= 交互：滑块 ================= */
+  sliderU.addEventListener('input', function () {
+    stopAuto();
+    objU = clamp(parseFloat(sliderU.value), minU, maxU);
+  });
+
+  sliderH.addEventListener('input', function () {
+    stopAuto();
+    objH = clamp(parseFloat(sliderH.value), MIN_H, maxH);
+  });
+
+  /* ================= 交互：按钮 ================= */
+  function stopAuto() {
+    if (!autoPlay) return;
+    autoPlay = false;
+    btnAuto.classList.remove('on');
+    btnAuto.textContent = '▶ 自动演示';
+  }
+
+  btnAuto.addEventListener('click', function () {
+    autoPlay = !autoPlay;
+    if (autoPlay) {
+      autoT0 = performance.now();
+      btnAuto.classList.add('on');
+      btnAuto.textContent = '■ 停止演示';
+    } else {
+      btnAuto.classList.remove('on');
+      btnAuto.textContent = '▶ 自动演示';
+    }
+  });
+
+  btnAux.addEventListener('click', function () {
+    showAux = !showAux;
+    btnAux.classList.toggle('on', showAux);
+    btnAux.textContent = '辅助线：' + (showAux ? '显示' : '隐藏');
+  });
+
+  btnRay.addEventListener('click', function () {
+    showRay = !showRay;
+    btnRay.classList.toggle('on', showRay);
+    btnRay.textContent = '光路图：' + (showRay ? '显示' : '隐藏');
+  });
+
+  /* ================= 主循环 ================= */
+  function loop(now) {
+    if (autoPlay) {
+      const t = (now - autoT0) / 1000;
+      // 0 → 1 → 0 平滑往复，周期约 5.2 s
+      const k = (1 - Math.cos(t * 1.2)) / 2;
+      objU = minU + (maxU - minU) * k;
+      syncSliders();
+    }
+    draw();
+    requestAnimationFrame(loop);
+  }
+
+  /* ================= 启动 ================= */
+  window.addEventListener('resize', resize);
+  resize();
+  requestAnimationFrame(loop);
+
+})();
+</script>
+</body>
+</html>
